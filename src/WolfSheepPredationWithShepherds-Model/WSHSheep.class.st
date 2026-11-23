@@ -87,6 +87,7 @@ WSHSheep >> gainFromFood [
 WSHSheep >> giveBirthOn: aPatch [
 	"My lamb joins my flock"
 
+	self cormasModel countLamb.
 	^ self shepherd adopt: (super giveBirthOn: aPatch)
 ]
 
@@ -131,6 +132,8 @@ WSHSheep >> step [
 		move;
 		loseEnergy;
 		eatGrass.
-	energy < 0 ifTrue: [ ^ self die ].
+	energy < 0 ifTrue: [
+			self cormasModel countStarvedSheep.
+			^ self die ].
 	self reproduce
 ]

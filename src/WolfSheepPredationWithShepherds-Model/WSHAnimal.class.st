@@ -52,9 +52,21 @@ WSHAnimal >> birthPatches [
 	^ self cell neighbourhood
 ]
 
-{ #category : 'accessing' }
+{ #category : 'charts' }
+WSHAnimal >> chartEnergy [
+	"How does my energy go up when I eat, down when I move, and in half when I give birth?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Energy';
+		  lineX: #currentTimeStep y: #energy;
+		  yourself
+]
+
+{ #category : 'probes' }
 WSHAnimal >> energy [
 
+	<probe>
 	^ energy
 ]
 

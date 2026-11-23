@@ -32,7 +32,8 @@ Class {
 	#superclass : 'CMAgent',
 	#instVars : [
 		'pasture',
-		'flock'
+		'flock',
+		'name'
 	],
 	#category : 'WolfSheepPredationWithShepherds-Model',
 	#package : 'WolfSheepPredationWithShepherds-Model'
@@ -68,10 +69,29 @@ WSHShepherd >> aspectFlock: look [
 		size: 0.9
 ]
 
+{ #category : 'charts' }
+WSHShepherd >> chartFlock [
+	"How does my flock grow and shrink?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Flock';
+		  lineX: #currentTimeStep y: #flockSize;
+		  yTitle: 'Sheep';
+		  yourself
+]
+
 { #category : 'accessing' }
 WSHShepherd >> flock [
 
 	^ flock
+]
+
+{ #category : 'probes' }
+WSHShepherd >> flockSize [
+
+	<probe>
+	^ flock links size
 ]
 
 { #category : 'actions' }
@@ -83,10 +103,32 @@ WSHShepherd >> keep: aPasture [
 	self moveTo: (self selectRandomlyFrom: pasture components)
 ]
 
+{ #category : 'probes' }
+WSHShepherd >> name [
+	"Where my pasture lies, such as North-west"
+
+	<probe>
+	^ name
+]
+
+{ #category : 'accessing' }
+WSHShepherd >> name: aString [
+
+	name := aString
+]
+
 { #category : 'accessing' }
 WSHShepherd >> pasture [
 
 	^ pasture
+]
+
+{ #category : 'printing' }
+WSHShepherd >> printOn: aStream [
+
+	aStream
+		nextPutAll: name;
+		nextPutAll: ' shepherd'
 ]
 
 { #category : 'actions' }

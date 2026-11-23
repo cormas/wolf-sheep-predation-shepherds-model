@@ -55,9 +55,17 @@ WSHModelTest >> setUp [
 		           from: ((1 to: 3) flatCollect: [ :row |
 				            (1 to: 3) collect: [ :column |
 					            model cellAt: row at: column ] ]).
-	shepherd := model createShepherdFor: pasture.
+	shepherd := model createShepherdNamed: 'North-west' for: pasture.
 	shepherd moveTo: (model cellAt: 2 at: 2).
 	wildPatch := model cellAt: 5 at: 5
+]
+
+{ #category : 'tests' }
+WSHModelTest >> testAFlockShrinksWhenOneOfItsSheepDies [
+
+	self newSheepWithEnergy: 5 on: shepherd cell.
+	(self newSheepWithEnergy: 5 on: shepherd cell) die.
+	self assert: shepherd flockSize equals: 1
 ]
 
 { #category : 'tests' }
@@ -70,6 +78,14 @@ WSHModelTest >> testALambIsBornInsideItsMothersPasture [
 	self assert: (model @@ WSHSheep) size equals: 11.
 	model @@ WSHSheep do: [ :each |
 		self assert: each cell pasture equals: pasture ]
+]
+
+{ #category : 'tests' }
+WSHModelTest >> testALambIsCountedAsBorn [
+
+	model sheepReproductionRate: 1.
+	(self newSheepWithEnergy: 8 on: shepherd cell) reproduce.
+	self assert: model sheepBorn equals: 1
 ]
 
 { #category : 'tests' }
@@ -96,6 +112,15 @@ WSHModelTest >> testAPatchIsGuardedWithinTheGuardingDistanceOfAShepherd [
 	model guardingDistance: 2.
 	self assert: (model cellAt: 4 at: 4) isGuarded.
 	self deny: wildPatch isGuarded
+]
+
+{ #category : 'tests' }
+WSHModelTest >> testASheepEatenByAWolfIsCountedAsALoss [
+
+	model guardingDistance: 0.
+	self newSheepWithEnergy: 1 on: wildPatch.
+	(self newWolfWithEnergy: 5 on: wildPatch) eatSheep.
+	self assert: model sheepEaten equals: -1
 ]
 
 { #category : 'tests' }
@@ -126,6 +151,14 @@ WSHModelTest >> testASheepThatDiesLeavesItsFlock [
 	self assert: shepherd flock links size equals: 1.
 	sheep die.
 	self assert: shepherd flock links isEmpty
+]
+
+{ #category : 'tests' }
+WSHModelTest >> testASheepThatStarvesIsCountedAsALoss [
+
+	model cells do: [ :each | each beEaten ].
+	(self newSheepWithEnergy: 0 on: shepherd cell) step.
+	self assert: model sheepStarved equals: -1
 ]
 
 { #category : 'tests' }
@@ -213,11 +246,49 @@ WSHModelTest >> testEachPerspectiveCanBeBuilt [
 ]
 
 { #category : 'tests' }
+WSHModelTest >> testEachStepTheSheepChangeByTheLambsBornAndTheSheepLost [
+
+	| simulation data sheep |
+	simulation := (CMSimulation for: WSHModel new)
+		              randomSeed: 42;
+		              activeInitSelector: #sheepWolvesShepherds;
+		              activeControlSelector: #stepSheepWolvesShepherds;
+		              yourself.
+	simulation initializeSimulation.
+	20 timesRepeat: [ simulation runStep ].
+	data := simulation modelData.
+	sheep := data column: #numberOfSheep.
+	self assert:
+		((data column: #sheepEaten) anySatisfy: [ :each | each < 0 ]).
+	2 to: sheep size do: [ :step |
+			self
+				assert: (sheep at: step)
+				equals:
+					(sheep at: step - 1) + ((data column: #sheepBorn) at: step)
+					+ ((data column: #sheepEaten) at: step)
+					+ ((data column: #sheepStarved) at: step) ]
+]
+
+{ #category : 'tests' }
 WSHModelTest >> testGuardingReachesAcrossTheEdgeOfTheWorld [
 
 	shepherd moveTo: (model cellAt: 1 at: 1).
 	self assert: (model cellAt: 7 at: 7) isGuarded.
 	self deny: (model cellAt: 6 at: 6) isGuarded
+]
+
+{ #category : 'tests' }
+WSHModelTest >> testTheSheepCountsStartAgainAtEachStep [
+
+	model cells do: [ :each | each beEaten ].
+	(self newSheepWithEnergy: 0 on: shepherd cell) step.
+	model stepSheepWolvesShepherds.
+	self
+		assert: {
+				model sheepBorn.
+				model sheepEaten.
+				model sheepStarved }
+		equals: #( 0 0 0 )
 ]
 
 { #category : 'tests' }

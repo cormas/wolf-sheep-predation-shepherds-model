@@ -44,7 +44,10 @@ Class {
 		'sheepReproductionRate',
 		'wolfReproductionRate',
 		'grassRegrowthTime',
-		'guardingDistance'
+		'guardingDistance',
+		'sheepBorn',
+		'sheepEaten',
+		'sheepStarved'
 	],
 	#category : 'WolfSheepPredationWithShepherds-Model',
 	#package : 'WolfSheepPredationWithShepherds-Model'
@@ -61,18 +64,131 @@ WSHModel class >> prefix [
 WSHModel >> amountOfGrass [
 	"The number of patches with grass"
 
-	<probeNamed: 'Grass' color: '00AA00'>
+	<probe>
 	^ self cells count: [ :each | each hasGrass ]
+]
+
+{ #category : 'charts' }
+WSHModel >> chartEnergy [
+	"Are the animals starving, or do most of them have energy to spare?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Energy';
+		  add: (CMBoxSeries new
+				   x: #currentTimeStep y: #energy ofAll: WSHSheep;
+				   label: 'Sheep';
+				   color: Color blue;
+				   yourself);
+		  add: (CMBoxSeries new
+				   x: #currentTimeStep y: #energy ofAll: WSHWolf;
+				   label: 'Wolves';
+				   color: Color red;
+				   yourself);
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartFlocks [
+	"Which shepherd keeps the biggest flock?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Flocks';
+		  linesX: #currentTimeStep y: #flockSize ofAll: WSHShepherd;
+		  yTitle: 'Sheep';
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartPopulations [
+	"How do the wolves, the sheep and the grass rise and fall together, with the shepherds guarding the sheep?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Populations';
+		  add: (CMLineSeries new x: #currentTimeStep y: #numberOfWolves;
+				   label: 'Wolves';
+				   color: Color red;
+				   yourself);
+		  add: (CMLineSeries new x: #currentTimeStep y: #numberOfSheep;
+				   label: 'Sheep';
+				   color: Color blue;
+				   yourself);
+		  add: (CMLineSeries new x: #currentTimeStep y: #amountOfGrass;
+				   label: 'Patches with grass';
+				   color: (Color fromHexString: '00AA00');
+				   yourself);
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartPredatorPrey [
+	"Do the sheep and the wolves go round in cycles, more sheep bringing more wolves, and more wolves fewer sheep?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Predator and prey';
+		  lineX: #numberOfSheep y: #numberOfWolves;
+		  xTitle: 'Sheep';
+		  yTitle: 'Wolves';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartSheepFates [
+	"Do the sheep die more from wolves or from hunger, and are enough lambs born to replace them?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Sheep born and lost';
+		  add: (CMBarSeries new
+				   x: #currentTimeStep y: #sheepBorn;
+				   label: 'Born';
+				   color: Color blue;
+				   yourself);
+		  add: (CMBarSeries new
+				   x: #currentTimeStep y: #sheepEaten;
+				   label: 'Eaten';
+				   color: Color red;
+				   yourself);
+		  add: (CMBarSeries new
+				   x: #currentTimeStep y: #sheepStarved;
+				   label: 'Starved';
+				   color: Color orange;
+				   yourself);
+		  yTitle: 'Sheep';
+		  yourself
+]
+
+{ #category : 'counting' }
+WSHModel >> countEatenSheep [
+
+	sheepEaten := sheepEaten + 1
+]
+
+{ #category : 'counting' }
+WSHModel >> countLamb [
+
+	sheepBorn := sheepBorn + 1
+]
+
+{ #category : 'counting' }
+WSHModel >> countStarvedSheep [
+
+	sheepStarved := sheepStarved + 1
 ]
 
 { #category : 'init' }
 WSHModel >> createPastures [
-	"Three pastures of 17 by 17 patches, in a triangle, with wild land around and between them, each kept by a shepherd"
+	"Three pastures of 17 by 17 patches, in a triangle, with wild land around and between them, each kept by a shepherd named after where the pasture lies"
 
-	#( #( 3 3 ) #( 3 33 ) #( 33 18 ) ) do: [ :corner |
-			self createShepherdFor: (self
+	#( #( 'North-west' 3 3 ) #( 'North-east' 3 33 )
+	   #( 'South' 33 18 ) ) do: [ :each |
+			self createShepherdNamed: each first for: (self
 					 createAggregate: WSHPasture
-					 from: (self patchesFromRow: corner first column: corner second)) ]
+					 from: (self patchesFromRow: each second column: each third)) ]
 ]
 
 { #category : 'init' }
@@ -101,9 +217,10 @@ WSHModel >> createSheep [
 ]
 
 { #category : 'init' }
-WSHModel >> createShepherdFor: aPasture [
+WSHModel >> createShepherdNamed: aString for: aPasture [
 
 	^ (self newEntity: WSHShepherd)
+		  name: aString;
 		  keep: aPasture;
 		  yourself
 ]
@@ -166,6 +283,13 @@ WSHModel >> initialNumberOfWolves: anInteger [
 	initialNumberOfWolves := anInteger
 ]
 
+{ #category : 'initialization' }
+WSHModel >> initialize [
+
+	super initialize.
+	self startCountingSheep
+]
+
 { #category : 'testing' }
 WSHModel >> noAnimalIsLeft [
 
@@ -176,14 +300,14 @@ WSHModel >> noAnimalIsLeft [
 { #category : 'probes' }
 WSHModel >> numberOfSheep [
 
-	<probeNamed: 'Sheep' color: '0000FF'>
+	<probe>
 	^ (self @@ WSHSheep) size
 ]
 
 { #category : 'probes' }
 WSHModel >> numberOfWolves [
 
-	<probeNamed: 'Wolves' color: 'FF0000'>
+	<probe>
 	^ (self @@ WSHWolf) size
 ]
 
@@ -240,6 +364,22 @@ WSHModel >> perspectiveGuarding [
 		  yourself
 ]
 
+{ #category : 'probes' }
+WSHModel >> sheepBorn [
+	"The lambs born during this step"
+
+	<probe>
+	^ sheepBorn
+]
+
+{ #category : 'probes' }
+WSHModel >> sheepEaten [
+	"The sheep eaten by wolves during this step, as a negative number, since they leave the population"
+
+	<probe>
+	^ sheepEaten negated
+]
+
 { #category : 'parameters' }
 WSHModel >> sheepGainFromFood [
 	"The energy a sheep gets from the grass of a patch"
@@ -285,12 +425,21 @@ WSHModel >> sheepReproductionRate: aNumber [
 	sheepReproductionRate := aNumber
 ]
 
+{ #category : 'probes' }
+WSHModel >> sheepStarved [
+	"The sheep that died of hunger during this step, as a negative number, since they leave the population"
+
+	<probe>
+	^ sheepStarved negated
+]
+
 { #category : 'init' }
 WSHModel >> sheepWolvesShepherds [
 	"Version 2 of the paper, wolves, sheep and grass, with three shepherds who keep their flocks in pastures. Half the patches start without grass, as in NetLogo's model"
 
 	<init>
 	<perspective: #perspectiveEcology>
+	self startCountingSheep.
 	self createPatches.
 	self cells do: [ :each |
 		self random < 0.5 ifTrue: [ each beEatenSomeTimeAgo ] ].
@@ -301,11 +450,21 @@ WSHModel >> sheepWolvesShepherds [
 		randomlyLocatedEntitiesOfClass: WSHWolf
 ]
 
+{ #category : 'counting' }
+WSHModel >> startCountingSheep [
+	"Count the sheep born, eaten and starved from zero, at init and at the start of each step"
+
+	sheepBorn := 0.
+	sheepEaten := 0.
+	sheepStarved := 0
+]
+
 { #category : 'control' }
 WSHModel >> stepSheepWolvesShepherds [
 	"Shepherds move first, then all sheep, then all wolves, each in a random order, then the grass grows"
 
 	<control>
+	self startCountingSheep.
 	self @@ WSHShepherd do: [ :each | each step ].
 	(self shuffled: self @@ WSHSheep) do: [ :each | each step ].
 	(self shuffled: self @@ WSHWolf) do: [ :each | each step ].

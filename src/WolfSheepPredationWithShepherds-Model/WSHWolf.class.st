@@ -54,6 +54,7 @@ WSHWolf >> eatSheep [
 	sheep := self cell occupantsOfClass: WSHSheep.
 	sheep ifEmpty: [ ^ self ].
 	(self selectRandomlyFrom: sheep) die.
+	self cormasModel countEatenSheep.
 	energy := energy + self gainFromFood
 ]
 
