@@ -91,6 +91,21 @@ WSHSheep >> giveBirthOn: aPatch [
 	^ self shepherd adopt: (super giveBirthOn: aPatch)
 ]
 
+{ #category : 'probes' }
+WSHSheep >> herd [
+
+	<probe>
+	^ self shepherd name , ' flock'
+]
+
+{ #category : 'probes' }
+WSHSheep >> isHungry [
+	"Whether my energy is below 5"
+
+	<probe>
+	^ energy < 5
+]
+
 { #category : 'biology' }
 WSHSheep >> move [
 	"Move to a random neighbouring patch of my pasture"

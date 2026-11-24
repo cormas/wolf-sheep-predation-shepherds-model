@@ -94,6 +94,14 @@ WSHAnimal >> giveBirthOn: aPatch [
 		  yourself
 ]
 
+{ #category : 'probes' }
+WSHAnimal >> herd [
+	"The name of the herd I belong to"
+
+	<probe>
+	^ self subclassResponsibility
+]
+
 { #category : 'initialization' }
 WSHAnimal >> initialize [
 

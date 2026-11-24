@@ -64,6 +64,13 @@ WSHWolf >> gainFromFood [
 	^ self cormasModel wolfGainFromFood
 ]
 
+{ #category : 'probes' }
+WSHWolf >> herd [
+
+	<probe>
+	^ 'Wolves'
+]
+
 { #category : 'biology' }
 WSHWolf >> move [
 	<action>

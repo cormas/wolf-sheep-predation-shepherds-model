@@ -70,21 +70,44 @@ WSHModel >> amountOfGrass [
 
 { #category : 'charts' }
 WSHModel >> chartEnergy [
-	"Are the animals starving, or do most of them have energy to spare?"
+	"Are the animals starving, or do most of them have energy to spare? Are the sheep of some flocks better fed than others?"
 
 	<chart>
+	| sheep wolves |
+	sheep := CMBoxSeries new
+		         x: #herd y: #energy ofAll: WSHSheep;
+		         label: 'Sheep';
+		         color: CMColor blue;
+		         yourself.
+	wolves := CMBoxSeries new
+		          x: #herd y: #energy ofAll: WSHWolf;
+		          label: 'Wolves';
+		          color: CMColor red;
+		          yourself.
 	^ CMChart new
 		  title: 'Energy';
-		  add: (CMBoxSeries new
-				   x: #currentTimeStep y: #energy ofAll: WSHSheep;
-				   label: 'Sheep';
-				   color: Color blue;
-				   yourself);
-		  add: (CMBoxSeries new
-				   x: #currentTimeStep y: #energy ofAll: WSHWolf;
-				   label: 'Wolves';
-				   color: Color red;
-				   yourself);
+		  add: sheep;
+		  add: wolves;
+		  yTitle: 'Energy';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartFlockSizes [
+	"How big is each flock at the shown step?"
+
+	<chart>
+	| flocks |
+	flocks := CMBarSeries new
+		          x: #name y: #flockSize ofAll: WSHShepherd;
+		          atShownStep;
+		          yourself.
+	^ CMChart new
+		  title: 'Flocks at the shown step';
+		  add: flocks;
+		  yTitle: 'Sheep';
+		  hideLegend;
 		  yourself
 ]
 
@@ -101,24 +124,71 @@ WSHModel >> chartFlocks [
 ]
 
 { #category : 'charts' }
-WSHModel >> chartPopulations [
-	"How do the wolves, the sheep and the grass rise and fall together, with the shepherds guarding the sheep?"
+WSHModel >> chartGrassAndSheep [
+	"Are there more sheep when there is more grass?"
 
 	<chart>
 	^ CMChart new
-		  title: 'Populations';
-		  add: (CMLineSeries new x: #currentTimeStep y: #numberOfWolves;
-				   label: 'Wolves';
-				   color: Color red;
-				   yourself);
-		  add: (CMLineSeries new x: #currentTimeStep y: #numberOfSheep;
-				   label: 'Sheep';
-				   color: Color blue;
-				   yourself);
-		  add: (CMLineSeries new x: #currentTimeStep y: #amountOfGrass;
-				   label: 'Patches with grass';
-				   color: (Color fromHexString: '00AA00');
-				   yourself);
+		  title: 'Grass and sheep';
+		  pointsX: #amountOfGrass y: #numberOfSheep;
+		  xTitle: 'Patches with grass';
+		  yTitle: 'Sheep';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartGrassShare [
+	"Does the grass come back to what it was at the start?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Share of patches with grass';
+		  lineX: #currentTimeStep y: #shareOfGrass;
+		  yFrom: 0 to: 1;
+		  lineAtY: 0.5 label: 'Half the patches, as at the start';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartHunger [
+	"How many sheep are hungry?"
+
+	<chart>
+	| sheep |
+	sheep := CMAreaSeries new
+		         x: #currentTimeStep y: #isHungry ofAll: WSHSheep;
+		         category: true label: 'Hungry' color: CMColor red;
+		         category: false label: 'Fed' color: CMColor green;
+		         yourself.
+	^ CMChart new
+		  title: 'Hungry sheep';
+		  add: sheep;
+		  yTitle: 'Sheep';
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartPopulations [
+	"How do the wolves and the sheep rise and fall together?"
+
+	<chart>
+	| wolves sheep |
+	wolves := CMLineSeries new
+		          x: #currentTimeStep y: #numberOfWolves;
+		          label: 'Wolves';
+		          color: CMColor red;
+		          yourself.
+	sheep := CMLineSeries new
+		         x: #currentTimeStep y: #numberOfSheep;
+		         label: 'Sheep';
+		         color: CMColor blue;
+		         yourself.
+	^ CMChart new
+		  title: 'Wolves and sheep';
+		  add: wolves;
+		  add: sheep;
 		  yourself
 ]
 
@@ -137,27 +207,69 @@ WSHModel >> chartPredatorPrey [
 ]
 
 { #category : 'charts' }
+WSHModel >> chartSheep [
+	"How many sheep are there?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Sheep';
+		  lineX: #currentTimeStep y: #numberOfSheep;
+		  yTitle: 'Number of sheep';
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartSheepByFlock [
+	"How are the sheep shared among the flocks?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Sheep in each flock';
+		  areasX: #currentTimeStep y: #flockSize ofAll: WSHShepherd;
+		  yTitle: 'Sheep';
+		  yourself
+]
+
+{ #category : 'charts' }
+WSHModel >> chartSheepEnergy [
+	"How is the energy spread among the sheep?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Energy of the sheep';
+		  histogramX: #energy ofAll: WSHSheep;
+		  lineAtX: 5 label: 'Hungry' color: CMColor red;
+		  xTitle: 'Energy';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
 WSHModel >> chartSheepFates [
 	"Do the sheep die more from wolves or from hunger, and are enough lambs born to replace them?"
 
 	<chart>
+	| born eaten starved |
+	born := CMBarSeries new
+		        x: #currentTimeStep y: #sheepBorn;
+		        label: 'Born';
+		        color: CMColor blue;
+		        yourself.
+	eaten := CMBarSeries new
+		         x: #currentTimeStep y: #sheepEaten;
+		         label: 'Eaten';
+		         color: CMColor red;
+		         yourself.
+	starved := CMBarSeries new
+		           x: #currentTimeStep y: #sheepStarved;
+		           label: 'Starved';
+		           color: CMColor gold;
+		           yourself.
 	^ CMChart new
 		  title: 'Sheep born and lost';
-		  add: (CMBarSeries new
-				   x: #currentTimeStep y: #sheepBorn;
-				   label: 'Born';
-				   color: Color blue;
-				   yourself);
-		  add: (CMBarSeries new
-				   x: #currentTimeStep y: #sheepEaten;
-				   label: 'Eaten';
-				   color: Color red;
-				   yourself);
-		  add: (CMBarSeries new
-				   x: #currentTimeStep y: #sheepStarved;
-				   label: 'Starved';
-				   color: Color orange;
-				   yourself);
+		  add: born;
+		  add: eaten;
+		  add: starved;
 		  yTitle: 'Sheep';
 		  yourself
 ]
@@ -362,6 +474,14 @@ WSHModel >> perspectiveGuarding [
 		  hide: WSHFlockLink;
 		  hide: WSHFlock;
 		  yourself
+]
+
+{ #category : 'probes' }
+WSHModel >> shareOfGrass [
+	"The share of the patches that have grass, from 0 to 1"
+
+	<probe>
+	^ self amountOfGrass / self cells size
 ]
 
 { #category : 'probes' }
