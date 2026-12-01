@@ -586,8 +586,8 @@ WSHModel >> stepSheepWolvesShepherds [
 	<control>
 	self startCountingSheep.
 	self @@ WSHShepherd do: [ :each | each step ].
-	(self shuffled: self @@ WSHSheep) do: [ :each | each step ].
-	(self shuffled: self @@ WSHWolf) do: [ :each | each step ].
+	(self @@? WSHSheep) do: [ :each | each step ].
+	(self @@? WSHWolf) do: [ :each | each step ].
 	self cells do: [ :each | each step ]
 ]
 
