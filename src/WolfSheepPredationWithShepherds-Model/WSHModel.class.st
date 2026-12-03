@@ -588,7 +588,7 @@ WSHModel >> stepSheepWolvesShepherds [
 	self askAll: WSHShepherd toDo: [ :each | each step ].
 	self askAll: WSHSheep toDo: [ :each | each step ].
 	self askAll: WSHWolf toDo: [ :each | each step ].
-	self askInOrder: self cells toDo: [ :each | each step ]
+	self askAll: self cells toDo: [ :each | each step ]
 ]
 
 { #category : 'parameters' }
