@@ -585,10 +585,10 @@ WSHModel >> stepSheepWolvesShepherds [
 
 	<control>
 	self startCountingSheep.
-	self @@ WSHShepherd do: [ :each | each step ].
-	(self @@? WSHSheep) do: [ :each | each step ].
-	(self @@? WSHWolf) do: [ :each | each step ].
-	self cells do: [ :each | each step ]
+	self askAll: WSHShepherd toDo: [ :each | each step ].
+	self askAll: WSHSheep toDo: [ :each | each step ].
+	self askAll: WSHWolf toDo: [ :each | each step ].
+	self askInOrder: self cells toDo: [ :each | each step ]
 ]
 
 { #category : 'parameters' }
